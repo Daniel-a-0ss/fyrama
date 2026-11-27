@@ -139,8 +139,11 @@ export function PropertyForm({
       };
       const method = isEdit && initial.id ? "PUT" : "POST";
       const url = isEdit && initial.id ? `/api/admin/properties/${initial.id}` : "/api/admin/properties";
-      await api(url, { method, body: JSON.stringify(payload) });
-      router.push("/admin/viviendas");
+      const result = await api<{ id: string }>(url, {
+        method,
+        body: JSON.stringify(payload),
+      });
+      router.push(isEdit ? "/admin/viviendas" : `/admin/viviendas/${result.id}`);
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.fields) setFieldsError(err.fields);

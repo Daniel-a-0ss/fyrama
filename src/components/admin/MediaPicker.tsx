@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Images, Loader2, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ImageUp, Images, Loader2, Plus } from "lucide-react";
 import { api, errorMessage } from "@/lib/client/api";
 import { Modal } from "@/components/ui/Modal";
 
@@ -23,6 +23,10 @@ type Props = {
   single?: boolean;
   kindFilter?: string;
   triggerLabel?: string;
+  /** Si se indica, el selector permite subir archivos y entregar los ids al caller. */
+  onUploaded?: (ids: string[]) => void | Promise<void>;
+  uploadKind?: string;
+  uploadLabel?: string;
 };
 
 /** Selector visual de la biblioteca de medios. */
@@ -34,13 +38,18 @@ export function MediaPicker({
   single = false,
   kindFilter,
   triggerLabel = "Seleccionar imágenes",
+  onUploaded,
+  uploadKind,
+  uploadLabel = "Subir nuevas",
 }: Props) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [checked, setChecked] = useState<Set<string>>(new Set(selected));
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -65,6 +74,32 @@ export function MediaPicker({
       setError(errorMessage(err));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function uploadFiles(files: FileList | File[]) {
+    if (files.length === 0) return;
+    setUploading(true);
+    setError("");
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("kind", uploadKind ?? kindFilter ?? "GENERAL");
+        const asset = await api<{ id: string }>("/api/admin/media", {
+          method: "POST",
+          body: form,
+        });
+        uploaded.push(asset.id);
+      }
+      if (onUploaded) await onUploaded(uploaded);
+      else await load(1);
+      if (fileRef.current) fileRef.current.value = "";
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -95,12 +130,38 @@ export function MediaPicker({
           {single ? " (elige una)" : ""}
         </p>
         <div className="flex gap-2">
-          <a
-            href="/admin/media"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-900/10 px-3 text-sm font-medium text-ink-700 hover:bg-bone-100"
-          >
-            <Plus className="size-4" aria-hidden /> Subir nuevas
-          </a>
+          {onUploaded ? (
+            <>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-900/10 px-3 text-sm font-medium text-ink-700 hover:bg-bone-100 disabled:opacity-60"
+              >
+                {uploading ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <ImageUp className="size-4" aria-hidden />
+                )}
+                {uploading ? "Subiendo…" : uploadLabel}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                className="hidden"
+                onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+              />
+            </>
+          ) : (
+            <a
+              href="/admin/media"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-900/10 px-3 text-sm font-medium text-ink-700 hover:bg-bone-100"
+            >
+              <Plus className="size-4" aria-hidden /> Subir nuevas
+            </a>
+          )}
           <button
             type="button"
             onClick={confirm}
@@ -122,7 +183,9 @@ export function MediaPicker({
       ) : items.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 text-ink-400">
           <Images className="size-8" aria-hidden />
-          <p className="text-sm">No hay imágenes. Sube algunas desde la biblioteca.</p>
+          <p className="text-sm">
+            No hay imágenes. {onUploaded ? "Sube algunas aquí." : "Sube algunas desde la biblioteca."}
+          </p>
         </div>
       ) : (
         <div className="mt-4 grid max-h-[50vh] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">

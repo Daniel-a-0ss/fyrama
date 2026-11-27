@@ -132,7 +132,7 @@ export function MediaGallery() {
           <option value="ALL">Todas las imágenes</option>
           <option value="PROPERTY">Inmuebles</option>
           <option value="ARTICLE">Artículos</option>
-          <option value="PAGE">Páginas/Generales</option>
+          <option value="GENERAL">Páginas/Generales</option>
         </select>
         <button
           type="button"
@@ -172,7 +172,7 @@ export function MediaGallery() {
           Arrastra imágenes aquí o usa el botón de arriba.
           <br />
           <span className="text-xs text-ink-400">
-            JPG, PNG, WebP, AVIF, GIF, SVG hasta ~10 MB. Se generan variantes WebP/AVIF automáticamente.
+            JPG, PNG, WebP o GIF hasta ~10 MB. Se generan variantes WebP/AVIF automáticamente.
           </span>
         </p>
       </div>

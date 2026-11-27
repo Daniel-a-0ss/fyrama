@@ -126,7 +126,7 @@ export function ImageManager({ propertyId, initialImages }: Props) {
           disabled={busy}
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-pine-950 px-4 text-sm font-medium text-bone-50 hover:bg-pine-800 disabled:opacity-50"
         >
-          <Images className="size-4" aria-hidden /> Adjuntar de la biblioteca
+          <Images className="size-4" aria-hidden /> Agregar fotografías
         </button>
       </div>
 
@@ -212,6 +212,9 @@ export function ImageManager({ propertyId, initialImages }: Props) {
         onClose={() => setPickerOpen(false)}
         onSelect={attach}
         kindFilter="PROPERTY"
+        uploadKind="PROPERTY"
+        uploadLabel="Subir y adjuntar"
+        onUploaded={attach}
       />
     </section>
   );
